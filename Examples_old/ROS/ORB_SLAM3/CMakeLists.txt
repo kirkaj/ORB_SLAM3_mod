@@ -30,55 +30,49 @@ endif()
 
 LIST(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/../../../cmake_modules)
 
-find_package(OpenCV 3.0 QUIET)
-if(NOT OpenCV_FOUND)
-   find_package(OpenCV 2.4.3 QUIET)
-   if(NOT OpenCV_FOUND)
-      message(FATAL_ERROR "OpenCV > 2.4.3 not found.")
-   endif()
-endif()
+# ... (начало файла без изменений до момента нахождения OpenCV) ...
+
+find_package(OpenCV 4.0.5 REQUIRED PATHS /usr/local/lib/cmake/opencv4 NO_DEFAULT_PATH)
+include_directories(${OpenCV_INCLUDE_DIRS})
+
+# УДАЛИЛИ target_link_libraries(${PROJECT_NAME} ...) — она вызывала ошибку
 
 find_package(Eigen3 3.1.0 REQUIRED)
 find_package(Pangolin REQUIRED)
 
 include_directories(
-${PROJECT_SOURCE_DIR}
-${PROJECT_SOURCE_DIR}/../../../
-${PROJECT_SOURCE_DIR}/../../../include
-${PROJECT_SOURCE_DIR}/../../../include/CameraModels
-${Pangolin_INCLUDE_DIRS}
+    ${PROJECT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/../../../
+    ${PROJECT_SOURCE_DIR}/../../../include
+    ${PROJECT_SOURCE_DIR}/../../../include/CameraModels
+    ${Pangolin_INCLUDE_DIRS}
 )
 
-set(LIBS 
-${OpenCV_LIBS} 
-${EIGEN3_LIBS}
-${Pangolin_LIBRARIES}
-${PROJECT_SOURCE_DIR}/../../../Thirdparty/DBoW2/lib/libDBoW2.so
-${PROJECT_SOURCE_DIR}/../../../Thirdparty/g2o/lib/libg2o.so
-${PROJECT_SOURCE_DIR}/../../../lib/libORB_SLAM3.so
--lboost_system
+# ОПРЕДЕЛЯЕМ ПУТЬ К БИБЛИОТЕКЕ ЯВНО
+set(ORB_SLAM3_LIB ${PROJECT_SOURCE_DIR}/../../../lib/libORB_SLAM3.so)
+
+# Собираем общий список либ для удобства
+set(ALL_LIBS 
+    ${ORB_SLAM3_LIB}
+    ${OpenCV_LIBS} 
+    ${EIGEN3_LIBS}
+    ${Pangolin_LIBRARIES}
+    ${PROJECT_SOURCE_DIR}/../../../Thirdparty/DBoW2/lib/libDBoW2.so
+    ${PROJECT_SOURCE_DIR}/../../../Thirdparty/g2o/lib/libg2o.so
+    -lboost_system
 )
 
-# Node for monocular camera
-rosbuild_add_executable(Mono
-src/ros_mono.cc
-)
+# Исполняемый файл Mono
+rosbuild_add_executable(Mono src/ros_mono.cc)
+target_link_libraries(Mono ${ALL_LIBS})
 
-target_link_libraries(Mono
-${LIBS}
-)
-
-# Node for monocular camera (Augmented Reality Demo)
+# Исполняемый файл MonoAR (если он тебе нужен)
 rosbuild_add_executable(MonoAR
-src/AR/ros_mono_ar.cc
-src/AR/ViewerAR.h
-src/AR/ViewerAR.cc
+    src/AR/ros_mono_ar.cc
+    src/AR/ViewerAR.h
+    src/AR/ViewerAR.cc
 )
-
-target_link_libraries(MonoAR
-${LIBS}
-)
-
+target_link_libraries(MonoAR ${ALL_LIBS})
 # Node for stereo camera
 rosbuild_add_executable(Stereo
 src/ros_stereo.cc

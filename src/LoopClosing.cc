@@ -74,6 +74,8 @@ LoopClosing::LoopClosing(Atlas *pAtlas, KeyFrameDatabase *pDB, ORBVocabulary *pV
     mstrFolderSubTraj = "SubTrajectories/";
     mnNumCorrection = 0;
     mnCorrectionGBA = 0;
+    mbStopRequested = false;
+    mbStopped = false;
 }
 
 void LoopClosing::SetTracker(Tracking *pTracker)
@@ -96,8 +98,19 @@ void LoopClosing::Run()
 
         //NEW LOOP AND MERGE DETECTION ALGORITHM
         //----------------------------
-
-
+        /*Adjustments*/
+        {
+            unique_lock<std::mutex> lock(mMutexStop);
+            if(mbStopRequested) {
+                mbStopped = true;
+                // Пока висит запрос на остановку, поток "спит" здесь
+                while(mbStopRequested) {
+                    usleep(5000); 
+                }
+                mbStopped = false;
+            }
+        }
+        /*End of adjustments*/
         if(CheckNewKeyFrames())
         {
             if(mpLastCurrentKF)
@@ -2509,6 +2522,24 @@ void LoopClosing::RunGlobalBundleAdjustment(Map* pActiveMap, unsigned long nLoop
         mbRunningGBA = false;
     }
 }
+
+/* Adjustments*/
+void LoopClosing::RequestStop() {
+    unique_lock<std::mutex> lock(mMutexStop);
+    mbStopRequested = true;
+}
+
+bool LoopClosing::isStopped() {
+    unique_lock<std::mutex> lock(mMutexStop);
+    return mbStopped;
+}
+
+void LoopClosing::Release() {
+   // unique_lock<std::mutex> lock(mMutexStop);
+    mbStopRequested = false;
+    mbStopped = false;
+}
+/*End of adjustments*/
 
 void LoopClosing::RequestFinish()
 {

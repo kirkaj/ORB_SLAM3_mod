@@ -358,10 +358,8 @@ void Viewer::Run()
         {
             if(bLocalizationMode)
                 mpSystem->DeactivateLocalizationMode();
-
             // Stop all threads
             mpSystem->Shutdown();
-
             // Save camera trajectory
             mpSystem->SaveTrajectoryEuRoC("CameraTrajectory.txt");
             mpSystem->SaveKeyFrameTrajectoryEuRoC("KeyFrameTrajectory.txt");

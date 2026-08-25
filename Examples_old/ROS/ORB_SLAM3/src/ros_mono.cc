@@ -28,7 +28,7 @@
 #include<opencv2/core/core.hpp>
 
 #include"../../../include/System.h"
-
+#include <std_srvs/Empty.h>
 using namespace std;
 
 class ImageGrabber
@@ -40,6 +40,26 @@ public:
 
     ORB_SLAM3::System* mpSLAM;
 };
+
+class SaveService
+{
+public:
+    SaveService(ORB_SLAM3::System* pSLAM):mpSLAM(pSLAM){}
+    ORB_SLAM3::System* mpSLAM;
+    bool saveMapCallback(std_srvs::Empty::Request &req,
+                                std_srvs::Empty::Response &res)
+{
+    ROS_INFO("Service called: Manual Atlas Save initiated...");
+    
+    // Вызываем наш новый метод
+    mpSLAM->SaveAtlasViaService("my_room_map.osa");
+    
+    ROS_INFO("Manual Save Finished!");
+    return true;
+}
+
+};
+
 
 int main(int argc, char **argv)
 {
@@ -57,10 +77,10 @@ int main(int argc, char **argv)
     ORB_SLAM3::System SLAM(argv[1],argv[2],ORB_SLAM3::System::MONOCULAR,true);
 
     ImageGrabber igb(&SLAM);
-
+    SaveService saver(&SLAM);
     ros::NodeHandle nodeHandler;
     ros::Subscriber sub = nodeHandler.subscribe("/camera/image_raw", 1, &ImageGrabber::GrabImage,&igb);
-
+    ros::ServiceServer service = nodeHandler.advertiseService("save_map",&SaveService::saveMapCallback,&saver);
     ros::spin();
 
     // Stop all threads

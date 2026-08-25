@@ -79,6 +79,10 @@ public:
     }   
 
     void RequestFinish();
+//adjustments
+    void RequestStop();
+    bool isStopped();
+    void Release();
 
     bool isFinished();
 
@@ -117,7 +121,11 @@ public:
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 
 protected:
-
+    //adjustments
+    bool mbStopRequested;
+    bool mbStopped;
+    std::mutex mMutexStop;
+    //end of adjustments
     bool CheckNewKeyFrames();
 
 

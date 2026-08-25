@@ -170,7 +170,9 @@ public:
     // TODO: Save/Load functions
     // SaveMap(const string &filename);
     // LoadMap(const string &filename);
-
+    /*Adjustments*/
+    void SaveAtlasViaService(const string &filename);
+/*End of adjustments*/
     // Information from most recent processed frame
     // You can call this right after TrackMonocular (or stereo or RGBD)
     int GetTrackingState();

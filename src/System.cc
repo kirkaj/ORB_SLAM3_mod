@@ -17,7 +17,7 @@
 */
 
 
-
+//#include <filesystem>
 #include "System.h"
 #include "Converter.h"
 #include <thread>
@@ -32,6 +32,10 @@
 #include <boost/archive/binary_oarchive.hpp>
 #include <boost/archive/xml_iarchive.hpp>
 #include <boost/archive/xml_oarchive.hpp>
+
+#include <boost/filesystem.hpp>
+namespace fs = boost::filesystem;
+
 
 namespace ORB_SLAM3
 {
@@ -82,6 +86,7 @@ System::System(const string &strVocFile, const string &strSettingsFile, const eS
         mStrSaveAtlasToFile = settings_->atlasSaveFile();
 
         cout << (*settings_) << endl;
+        cout << "will be saved to"<<mStrSaveAtlasToFile<<endl;
     }
     else{
         settings_ = nullptr;
@@ -519,35 +524,35 @@ void System::Shutdown()
         mbShutDown = true;
     }
 
-    cout << "Shutdown" << endl;
+    cout << "Shutting down" << endl;
 
     mpLocalMapper->RequestFinish();
     mpLoopCloser->RequestFinish();
-    /*if(mpViewer)
+    if(mpViewer)
     {
         mpViewer->RequestFinish();
         while(!mpViewer->isFinished())
-            usleep(5000);
-    }*/
+            usleep(10000);
+    }
 
     // Wait until all thread have effectively stopped
-    /*while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
+    while(!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
     {
         if(!mpLocalMapper->isFinished())
-            cout << "mpLocalMapper is not finished" << endl;*/
-        /*if(!mpLoopCloser->isFinished())
+            cout << "mpLocalMapper is not finished" << endl;
+        if(!mpLoopCloser->isFinished())
             cout << "mpLoopCloser is not finished" << endl;
         if(mpLoopCloser->isRunningGBA()){
             cout << "mpLoopCloser is running GBA" << endl;
             cout << "break anyway..." << endl;
             break;
-        }*/
-        /*usleep(5000);
-    }*/
+        }
+        usleep(10000);
+    }
 
     if(!mStrSaveAtlasToFile.empty())
     {
-        Verbose::PrintMess("Atlas saving to file " + mStrSaveAtlasToFile, Verbose::VERBOSITY_NORMAL);
+	cout<<"saving atlas to "<<mStrSaveAtlasToFile<< endl;
         SaveAtlas(FileType::BINARY_FILE);
     }
 
@@ -565,6 +570,47 @@ bool System::isShutDown() {
     unique_lock<mutex> lock(mMutexReset);
     return mbShutDown;
 }
+
+/*Adjustments*/
+void System::SaveAtlasViaService(const string &filename) {
+    std::cout << "Step 1: Requesting STOP for backend threads..." << std::endl;
+    
+    mpLocalMapper->RequestStop();
+    mpLoopCloser->RequestStop();
+
+    int timeout = 0;
+    while(!mpLocalMapper->isStopped() && timeout < 100) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        timeout++;
+    }
+
+    if(mpLocalMapper->isStopped()) {
+        std::cout << "Confirmed: Local Mapping is QUIET." << std::endl;
+    } else {
+        std::cout << "WARNING: Local Mapping did not stop in time, saving might crash!" << std::endl;
+    }
+
+    std::cout << "Step 2: Starting serialization. Atlas might lock itself now." << std::endl;
+
+    try {
+        
+        mStrSaveAtlasToFile = filename;
+        SaveAtlas(0); 
+        std::cout << "Step 3: SaveAtlas command sent." << std::endl;
+    } catch (...) {
+        std::cout << "CRITICAL: Exception during saving!" << std::endl;
+    }
+
+    // Отпускаем потоки обратно в работу
+    mpLocalMapper->Release();
+    //std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    
+    std::cout << "Step 4b: Releasing LoopCloser" << std::endl;
+    mpLoopCloser->Release();
+    
+    std::cout << "Step 5: Threads released. Service finished." << std::endl;
+}
+/*End of adjustments*/
 
 void System::SaveTrajectoryTUM(const string &filename)
 {
@@ -1059,17 +1105,19 @@ void System::SaveKeyFrameTrajectoryEuRoC(const string &filename)
     cout << endl << "Saving keyframe trajectory to " << filename << " ..." << endl;
 
     vector<Map*> vpMaps = mpAtlas->GetAllMaps();
+    std::cout << "got maps..." << std::endl;
     Map* pBiggerMap;
     int numMaxKFs = 0;
     for(Map* pMap :vpMaps)
     {
+        std::cout << "got a map..." << std::endl;
         if(pMap && pMap->GetAllKeyFrames().size() > numMaxKFs)
         {
             numMaxKFs = pMap->GetAllKeyFrames().size();
             pBiggerMap = pMap;
         }
     }
-
+    std::cout << "got keyframes..." << std::endl;
     if(!pBiggerMap)
     {
         std::cout << "There is not a map!!" << std::endl;
@@ -1078,13 +1126,13 @@ void System::SaveKeyFrameTrajectoryEuRoC(const string &filename)
 
     vector<KeyFrame*> vpKFs = pBiggerMap->GetAllKeyFrames();
     sort(vpKFs.begin(),vpKFs.end(),KeyFrame::lId);
-
+    std::cout << "sorted keyframes..." << std::endl;
     // Transform all keyframes so that the first keyframe is at the origin.
     // After a loop closure the first keyframe might not be at the origin.
     ofstream f;
     f.open(filename.c_str());
     f << fixed;
-
+    std::cout << "opening stream..." << std::endl;
     for(size_t i=0; i<vpKFs.size(); i++)
     {
         KeyFrame* pKF = vpKFs[i];
@@ -1109,6 +1157,7 @@ void System::SaveKeyFrameTrajectoryEuRoC(const string &filename)
             f << setprecision(6) << 1e9*pKF->mTimeStamp << " " <<  setprecision(9) << t(0) << " " << t(1) << " " << t(2) << " " << q.x() << " " << q.y() << " " << q.z() << " " << q.w() << endl;
         }
     }
+    std::cout << "closing stream..." << std::endl;
     f.close();
 }
 
@@ -1432,11 +1481,30 @@ void System::SaveAtlas(int type){
         {
             cout << "Starting to write the save binary file" << endl;
             std::remove(pathSaveFileName.c_str());
+
+            fs::path dir = fs::path(pathSaveFileName).parent_path();
+            if (!dir.empty() && !fs::exists(dir)) {
+                if (!fs::create_directories(dir)) {
+                    std::cerr << "Fatal: Cannot create directory '" << dir << "'.\n";
+                    return;
+                }
+            }
+
             std::ofstream ofs(pathSaveFileName, std::ios::binary);
+            if (!ofs) {
+                std::cerr << "Cannot open file!\n";
+                return;
+            }
             boost::archive::binary_oarchive oa(ofs);
+            try {
             oa << strVocabularyName;
             oa << strVocabularyChecksum;
             oa << mpAtlas;
+            } catch (const boost::archive::archive_exception& e) {
+                std::cerr << "Archive error: " << e.what() << '\n';
+                if (ofs.fail()) std::cerr << "Stream is in fail state.\n";
+
+            }
             cout << "End to write save binary file" << endl;
         }
     }
