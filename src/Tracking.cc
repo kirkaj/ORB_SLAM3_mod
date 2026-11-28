@@ -3215,6 +3215,18 @@ bool Tracking::NeedNewKeyFrame()
 
 void Tracking::CreateNewKeyFrame()
 {
+
+    if (mSensor == System::IMU_MONOCULAR || mSensor == System::IMU_STEREO || mSensor == System::IMU_RGBD)
+    {
+        // Проверяем, что предынтеграция существует и содержит хотя бы одно измерение
+        if (!mCurrentFrame.mpImuPreintegrated || mCurrentFrame.mpImuPreintegrated->dT < 1e-6)
+        {
+            Verbose::PrintMess("CreateNewKeyFrame: skipping KF creation due to missing IMU preintegration", 
+                               Verbose::VERBOSITY_NORMAL);
+            return; // Выход из функции – KF не создаётся
+        }
+    }
+
     if(mpLocalMapper->IsInitializing() && !mpAtlas->isImuInitialized())
         return;
 

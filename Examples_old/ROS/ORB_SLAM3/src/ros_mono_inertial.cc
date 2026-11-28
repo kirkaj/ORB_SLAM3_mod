@@ -62,7 +62,7 @@ public:
     ImuGrabber *mpImuGb;
 
     const bool mbClahe;
-    cv::Ptr<cv::CLAHE> mClahe = cv::createCLAHE(3.0, cv::Size(8, 8));
+    cv::Ptr<cv::CLAHE> mClahe;
 };
 
 
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
   ImageGrabber igb(&SLAM,&imugb,bEqual); // TODO
   
   // Maximum delay, 5 seconds
-  ros::Subscriber sub_imu = n.subscribe("/imu", 1000, &ImuGrabber::GrabImu, &imugb); 
+  ros::Subscriber sub_imu = n.subscribe("/imu", 5000, &ImuGrabber::GrabImu, &imugb); 
   ros::Subscriber sub_img0 = n.subscribe("/camera/image_raw", 100, &ImageGrabber::GrabImage,&igb);
 
   std::thread sync_thread(&ImageGrabber::SyncWithImu,&igb);
@@ -107,11 +107,10 @@ int main(int argc, char **argv)
 
 void ImageGrabber::GrabImage(const sensor_msgs::ImageConstPtr &img_msg)
 {
-  mBufMutex.lock();
+  std::lock_guard<std::mutex> lock(mBufMutex);
   if (!img0Buf.empty())
     img0Buf.pop();
   img0Buf.push(img_msg);
-  mBufMutex.unlock();
 }
 
 cv::Mat ImageGrabber::GetImage(const sensor_msgs::ImageConstPtr &img_msg)
@@ -173,7 +172,11 @@ void ImageGrabber::SyncWithImu()
       }
       mpImuGb->mBufMutex.unlock();
       if(mbClahe)
+      {
+        if(!mClahe)
+          mClahe = cv::createCLAHE(3.0, cv::Size(8, 8));
         mClahe->apply(im,im);
+      }
 
       mpSLAM->TrackMonocular(im,tIm,vImuMeas);
     }

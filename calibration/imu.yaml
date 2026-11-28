@@ -1,0 +1,18 @@
+# IMU calibration parameters for Kalibr
+# Derived from Allan variance analysis (imu_utils) on static recording
+# Frequency and topic must match your bag
+
+rostopic: /imu0                      # Ваш топик (без /data, как в bag'е)
+update_rate: 170.746                # Частота из данных
+
+# Accelerometer
+accelerometer_noise_density: 2.5e-3   # [m/s^2/sqrt(Hz)]
+accelerometer_random_walk:   1.0e-4   # [m/s^3/sqrt(Hz)]
+
+# Gyroscope
+gyroscope_noise_density: 1.7e-4       # [rad/s/sqrt(Hz)]
+gyroscope_random_walk:   1.0e-5       # [rad/s^2/sqrt(Hz)]
+
+# Initial biases (will be re-estimated during joint calibration)
+accelerometer_bias: [0.0, 0.0, 0.0]
+gyroscope_bias: [ -4.21e-8,  8.04e-6,  4.19e-6 ]   # Знаки: в выводе bias для Y и Z отрицательные, но обычно ставят положительные? В Kalibr bias – это смещение, которое вычитается из измерений, поэтому знак не принципиален, он будет переоценён.

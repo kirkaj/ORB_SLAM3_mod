@@ -1,0 +1,69 @@
+%YAML:1.0
+
+File.version: "1.0"
+
+# Camera Parameters
+Camera.type: "PinHole"
+
+# Intrinsic parameters (from Kalibr)
+Camera1.fx: 973.162033
+Camera1.fy: 999.607426
+Camera1.cx: 643.526431
+Camera1.cy: 562.577209
+
+# Distortion coefficients (radtan model)
+Camera1.k1: 0.012385941388616982
+Camera1.k2: -3.444306530976503e-05
+Camera1.p1: 0.0059585474224698575
+Camera1.p2: 0.038500451372512394
+
+# Image resolution
+Camera.width: 640
+Camera.height: 480
+
+# Frame rate
+Camera.fps: 20
+
+# Color order (1: RGB, 0: BGR)
+Camera.RGB: 1
+
+# ORB Extractor Parameters
+ORBextractor.nFeatures: 1000
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+# IMU parameters
+IMU.Frequency: 170.0
+
+# IMU noise (from Kalibr)
+IMU.NoiseGyro: 0.00057
+IMU.NoiseAcc: 0.0055
+IMU.GyroWalk: 0.0002
+IMU.AccWalk: 0.00002
+
+# Time offset: t_imu = t_cam + shift
+#IMU.TimeOffset: -0.01991562460937892
+IMU.TimeOffset: 0.02
+# Transformation from IMU to camera (Tbc)
+IMU.T_b_c1: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: f
+   data: [-0.94404087, -0.32950468,  0.01461169,  0.00020844,
+          -0.32881402,  0.94368517,  0.03660121, -0.00008033,
+          -0.02584910,  0.02974851, -0.99922312, -0.00000912,
+           0.0,         0.0,         0.0,         1.0]   
+
+# Viewer Parameters
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 1.0
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -1.8
+Viewer.ViewpointF: 500.0

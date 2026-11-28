@@ -1,0 +1,4 @@
+imu_topic: "/imu/data"        # Тopic вашего IMU в bag-файле
+imu_name: "redmi12_imu"            # Имя для выходных файлов
+data_rate: 200.0              # Реальная частота вашего IMU в Гц
+max_cluster: 100              # Обычно оставляют по умолчанию

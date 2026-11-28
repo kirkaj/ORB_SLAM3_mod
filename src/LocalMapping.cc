@@ -1180,7 +1180,7 @@ void LocalMapping::InitializeIMU(float priorG, float priorA, bool bFIBA)
     if (mbMonocular)
     {
         minTime = 2.0;
-        nMinKF = 10;
+        nMinKF = 5;
     }
     else
     {

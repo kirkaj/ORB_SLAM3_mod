@@ -1,0 +1,2 @@
+- setup-file:
+    local-name: /ORB_SLAM3/ImuBridge/catkin_ws/devel/setup.sh
